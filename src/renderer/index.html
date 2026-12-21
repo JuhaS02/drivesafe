@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none';"
+  />
+  <title>Drivesafe</title>
+  <link rel="stylesheet" href="../../node_modules/leaflet/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <aside class="panel">
+    <header class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M16 3c5 3.5 9 4 12 4 0 11-4.5 18-12 22C8.5 25 4 18 4 7c3 0 7-.5 12-4z" fill="currentColor"/><path d="M11 16.5l3.5 3.5L21.5 13" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div>
+        <h1>Drivesafe</h1>
+        <p>Ajokeli reitillesi</p>
+      </div>
+    </header>
+
+    <form id="trip-form" class="card form" autocomplete="off">
+      <div class="places">
+        <div class="field">
+          <span class="dot dot-start" aria-hidden="true"></span>
+          <input id="from" type="text" placeholder="Lähtöpaikka" aria-label="Lähtöpaikka" />
+          <ul class="suggestions" id="from-list" role="listbox" hidden></ul>
+        </div>
+        <div class="field">
+          <span class="dot dot-end" aria-hidden="true"></span>
+          <input id="to" type="text" placeholder="Määränpää" aria-label="Määränpää" />
+          <ul class="suggestions" id="to-list" role="listbox" hidden></ul>
+        </div>
+        <button type="button" id="swap" class="icon-btn swap" title="Vaihda suunta" aria-label="Vaihda suunta">
+          <svg viewBox="0 0 24 24"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+
+      <div class="when">
+        <label class="mini">
+          <span>Ajopäivä</span>
+          <input id="date" type="date" required />
+        </label>
+        <label class="mini">
+          <span>Lähtöaika</span>
+          <input id="time" type="time" step="300" required />
+        </label>
+      </div>
+      <div class="chips" id="day-chips">
+        <button type="button" class="chip" data-day="0">Tänään</button>
+        <button type="button" class="chip" data-day="1">Huomenna</button>
+        <button type="button" class="chip" data-day="2">Ylihuomenna</button>
+      </div>
+      <p class="note" id="forecast-note" hidden></p>
+
+      <button type="submit" class="primary" id="submit">
+        <span class="label">Näytä ajokeli</span>
+        <span class="spinner" aria-hidden="true"></span>
+      </button>
+      <p class="error" id="form-error" role="alert" hidden></p>
+    </form>
+
+    <section id="results" hidden>
+      <h2 class="section-title">Reittivaihtoehdot</h2>
+      <div id="route-list" class="route-list"></div>
+      <div id="detail"></div>
+    </section>
+
+    <section id="empty" class="empty">
+      <p>Valitse lähtöpaikka, määränpää ja ajopäivä. Drivesafe ehdottaa nopeimmat reitit ja kertoo, millainen ajokeli reitillä on juuri sillä hetkellä, kun ajat kunkin kohdan ohi.</p>
+      <p class="hint">Vinkki: voit myös klikata karttaa ja valita kohdan lähtöpaikaksi tai määränpääksi.</p>
+    </section>
+
+    <footer class="sources">
+      Sää: <a href="https://open-meteo.com/" target="_blank">Open-Meteo</a> ·
+      Tietyöt: <a href="https://www.digitraffic.fi/" target="_blank">Fintraffic / digitraffic.fi</a>, CC BY 4.0 ·
+      Reitit: <a href="https://project-osrm.org/" target="_blank">OSRM</a> ·
+      Kartta ja paikat: © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>-tekijät
+    </footer>
+  </aside>
+
+  <main id="map" aria-label="Kartta"></main>
+  <div class="legend" id="legend">
+    <span><i class="sw lvl-0"></i>Normaali</span>
+    <span><i class="sw lvl-1"></i>Huono</span>
+    <span><i class="sw lvl-2"></i>Erittäin huono</span>
+    <span><i class="sw lvl-x"></i>Ei ennustetta</span>
+  </div>
+
+  <script src="../../node_modules/leaflet/dist/leaflet.js"></script>
+  <script src="icons.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

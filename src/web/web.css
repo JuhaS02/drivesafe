@@ -1,0 +1,50 @@
+/* Web / mobile additions on top of the desktop stylesheet. */
+html, body { height: 100%; }
+body.web { height: 100dvh; }
+
+.panel {
+  padding-top: max(20px, env(safe-area-inset-top));
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  padding-left: max(20px, env(safe-area-inset-left));
+}
+
+@media (max-width: 760px) {
+  body.web { flex-direction: column; }
+  #map {
+    order: -1;
+    flex: 0 0 40dvh;
+    height: 40dvh;
+    width: 100%;
+    box-shadow: 0 1px 0 var(--line);
+  }
+  .panel {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 14px max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    box-shadow: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .brand { display: none; }
+  .legend {
+    top: max(10px, env(safe-area-inset-top));
+    bottom: auto;
+    left: 10px;
+    right: auto;
+    max-width: calc(100% - 70px);
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+  .leaflet-top { top: env(safe-area-inset-top); }
+  /* iOS zooms into inputs with font-size under 16px */
+  .field input, .mini input { font-size: 16px; }
+  .field input { height: 44px; }
+  .mini input { height: 44px; -webkit-appearance: none; appearance: none; }
+  .chip { padding: 7px 14px; font-size: 14px; }
+  .primary { height: 48px; }
+  .tl { padding: 0 12px; }
+  .msg { padding: 12px; }
+  .route-opt .r-via { white-space: normal; }
+}

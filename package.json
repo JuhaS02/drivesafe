@@ -1,0 +1,23 @@
+{
+  "name": "drivesafe",
+  "version": "1.0.0",
+  "description": "Ajokeli reitillesi",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "package": "electron-packager . Drivesafe --platform=win32 --arch=x64 --out=dist --overwrite --prune=true --ignore=^/test --ignore=^/dist",
+    "build:web": "node scripts/build-web.js"
+  },
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "leaflet": "^1.9.4"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2",
+    "esbuild": "^0.28.2"
+  },
+  "productName": "Drivesafe"
+}

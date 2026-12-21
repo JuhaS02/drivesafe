@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src https://router.project-osrm.org https://api.open-meteo.com https://tie.digitraffic.fi https://photon.komoot.io https://nominatim.openstreetmap.org; manifest-src 'self'; worker-src 'self';"
+  />
+  <title>Drivesafe – ajokeli reitillesi</title>
+  <meta name="description" content="Ajokeli valitulle reitille ja ajopäivälle: sää reitin varrella, tietyöt ja liikennetiedotteet." />
+  <meta name="theme-color" content="#f4f5f7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Drivesafe" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="web.css" />
+</head>
+<body class="web">
+<!--BODY-->
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="api.js"></script>
+  <script src="icons.js"></script>
+  <script src="app.js"></script>
+  <script src="register-sw.js"></script>
+</body>
+</html>
