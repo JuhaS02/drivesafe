@@ -17,7 +17,7 @@ const wrap = (fn) => async (...args) => {
 };
 
 window.api = {
-  search: wrap((q) => geocode.search(http, q)),
+  search: wrap((q, explicit) => geocode.search(http, q, !!explicit)),
   placeNames: wrap((points) => geocode.placeNames(http, points)),
   reverse: wrap((p) => geocode.quickPlaceName(http, p.lat, p.lon)),
   planTrip: wrap((req) => planTrip(http, req)),

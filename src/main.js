@@ -52,7 +52,7 @@ const wrap = (fn) => async (_e, ...args) => {
   }
 };
 
-ipcMain.handle('search', wrap((q) => geocode.search(http, q)));
+ipcMain.handle('search', wrap((q, explicit) => geocode.search(http, q, !!explicit)));
 ipcMain.handle('placeNames', wrap((points) => geocode.placeNames(http, points)));
 ipcMain.handle('reverse', wrap((p) => geocode.quickPlaceName(http, p.lat, p.lon)));
 ipcMain.handle('planTrip', wrap((req) => planTrip(http, req)));

@@ -221,7 +221,7 @@
       if (state[key]) return state[key];
       const q = input.value.trim();
       if (q.length < 2) return null;
-      const r = await window.api.search(q);
+      const r = await window.api.search(q, true);
       if (r.ok && r.data.length) {
         setPlace(key, r.data[0]);
         return r.data[0];

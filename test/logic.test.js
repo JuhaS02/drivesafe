@@ -200,3 +200,18 @@ test('attachWeather picks the hour nearest to passing time', async () => {
   assert.match(calledUrl, /latitude=60\.0000%2C61\.0000/);
   assert.match(calledUrl, /start_date=2026-12-22/);
 });
+
+test('search merges Photon and Open-Meteo results and survives Photon failure', async () => {
+  const { search } = require('../src/services/geocode');
+  const om = { results: [{ name: 'Lahti', latitude: 60.98, longitude: 25.66, country_code: 'FI', admin1: 'Päijät-Häme', admin3: 'Lahti' }] };
+  const ph = { features: [{ geometry: { coordinates: [25.661, 60.983] }, properties: { name: 'Lahti', city: 'Lahti', countrycode: 'FI' } }, { geometry: { coordinates: [25.6, 60.9] }, properties: { name: 'Lahden asema', city: 'Lahti', countrycode: 'FI' } }] };
+  const ok = { json: async (u) => (u.includes('open-meteo') ? om : ph) };
+  const r1 = await search(ok, 'Lahti');
+  assert.deepEqual(r1.map((x) => x.name), ['Lahti', 'Lahden asema']);
+  const photonDown = { json: async (u) => { if (u.includes('open-meteo')) return om; throw new Error('down'); } };
+  const r2 = await search(photonDown, 'Lahti');
+  assert.equal(r2.length, 1);
+  assert.equal(r2[0].detail, 'Päijät-Häme');
+  const allDown = { json: async () => { throw new Error('down'); } };
+  assert.deepEqual(await search(allDown, 'Lahti'), []);
+});
