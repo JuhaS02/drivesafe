@@ -32,13 +32,7 @@ for (const f of ['web.css', 'register-sw.js', 'manifest.webmanifest']) copy(`src
 for (const f of fs.readdirSync(r('src/web/icons'))) copy(`src/web/icons/${f}`, `icons/${f}`);
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
 
-// Page body is shared with the desktop app.
-const desktop = fs.readFileSync(r('src/renderer/index.html'), 'utf8');
-const body = desktop.slice(desktop.indexOf('<body>') + 6, desktop.indexOf('<script')).replace(/\s+$/, '');
-const page = fs.readFileSync(r('src/web/index.html'), 'utf8').replace('<!--BODY-->', body);
-fs.writeFileSync(path.join(out, 'index.html'), page);
-
-// Service worker with the list of app-shell files and a content-based version.
+// Content hash of everything built so far = app version.
 const files = [];
 (function walk(dir) {
   for (const f of fs.readdirSync(dir)) {
@@ -47,12 +41,27 @@ const files = [];
     else files.push(path.relative(out, p).split(path.sep).join('/'));
   }
 })(out);
-const shell = ['./', ...files.filter((f) => !f.startsWith('.'))];
 const hash = require('crypto').createHash('sha1');
-for (const f of files) hash.update(fs.readFileSync(path.join(out, f)));
-const sw = fs
-  .readFileSync(r('src/web/sw.js'), 'utf8')
-  .replace('__VERSION__', hash.digest('hex').slice(0, 10))
-  .replace('__SHELL__', JSON.stringify(shell));
+const desktop = fs.readFileSync(r('src/renderer/index.html'), 'utf8');
+const template = fs.readFileSync(r('src/web/index.html'), 'utf8');
+for (const f of files.sort()) hash.update(f).update(fs.readFileSync(path.join(out, f)));
+hash.update(desktop).update(template);
+const version = hash.digest('hex').slice(0, 10);
+
+// Page body is shared with the desktop app; scripts and styles get ?v=version.
+const body = desktop.slice(desktop.indexOf('<body>') + 6, desktop.indexOf('<script')).replace(/\s+$/, '');
+const versioned = [];
+const page = template
+  .replace('<!--BODY-->', body)
+  .replace(/(src|href)="((?:vendor\/leaflet\/leaflet|api|icons|app|register-sw|style|web)\.(?:js|css))"/g, (m, attr, file) => {
+    versioned.push(`${file}?v=${version}`);
+    return `${attr}="${file}?v=${version}"`;
+  });
+fs.writeFileSync(path.join(out, 'index.html'), page);
+
+// Service worker with the app-shell files.
+const plain = files.filter((f) => !f.startsWith('.') && !/^(api|icons|app|register-sw|style|web)\.(js|css)$/.test(f) && !/^vendor\/leaflet\/leaflet\.(js|css)$/.test(f));
+const shell = ['./', ...versioned, ...plain];
+const sw = fs.readFileSync(r('src/web/sw.js'), 'utf8').replace('__VERSION__', version).replace('__SHELL__', JSON.stringify(shell));
 fs.writeFileSync(path.join(out, 'sw.js'), sw);
-console.log('Built dist-web with', files.length + 1, 'files');
+console.log('Built dist-web version', version, 'with', shell.length, 'cached files');

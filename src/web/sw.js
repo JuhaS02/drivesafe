@@ -1,5 +1,7 @@
 'use strict';
-/* Caches the app shell so Drivesafe opens instantly (and offline) from the home screen.
+/* App shell cache so Drivesafe opens fast (and offline) from the home screen.
+   The page itself is fetched network-first so updates appear right away; scripts and
+   styles carry a version in their URL, so cached copies never mix with a new page.
    Weather, routes and road works are always fetched live. */
 const CACHE = 'drivesafe-__VERSION__';
 const SHELL = __SHELL__;
@@ -18,9 +20,20 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return; // live data: network only
-  e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request))
-  );
+  const req = e.request;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return; // live data: network only
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put('./', copy));
+          return res;
+        })
+        .catch(() => caches.match('./'))
+    );
+    return;
+  }
+  e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
 });
