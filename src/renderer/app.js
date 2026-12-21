@@ -493,17 +493,22 @@
     return '';
   }
 
+  /** Loads place names a few at a time so the list fills in progressively. */
   async function loadPlaceNames(route) {
     if (state.placeNames[route.id]) return;
-    const pts = route.samples.map((s) => ({ lat: s.lat, lon: s.lon }));
-    const r = await window.api.placeNames(pts);
-    if (!r.ok) return;
-    const names = r.data.slice();
-    // Use the user's own place names for the endpoints.
+    const names = route.samples.map(() => '');
     if (state.from) names[0] = state.from.name;
     if (state.to) names[names.length - 1] = state.to.name;
     state.placeNames[route.id] = names;
-    if (state.plan && state.plan.routes[state.selected] === route) renderDetail();
+    const todo = route.samples.map((s, i) => i).filter((i) => i > 0 && i < route.samples.length - 1);
+    const plan = state.plan;
+    for (let k = 0; k < todo.length; k += 3) {
+      const chunk = todo.slice(k, k + 3);
+      const r = await window.api.placeNames(chunk.map((i) => ({ lat: route.samples[i].lat, lon: route.samples[i].lon })));
+      if (state.plan !== plan) return; // a new search replaced these results
+      if (r.ok) chunk.forEach((i, j) => (names[i] = r.data[j] || ''));
+      if (state.plan.routes[state.selected] === route) renderDetail();
+    }
   }
 
   function renderDetail() {

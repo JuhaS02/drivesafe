@@ -31,6 +31,20 @@ function nominatim(http, path, timeout = 6000) {
   return run;
 }
 
+/* ---------- Photon with a circuit breaker: after a failure it is skipped for 2 minutes ---------- */
+let photonDownUntil = 0;
+async function photon(http, path, opts) {
+  if (Date.now() < photonDownUntil) throw new Error('Photon temporarily skipped');
+  try {
+    const data = await http.json(PHOTON + path, opts);
+    photonDownUntil = 0;
+    return data;
+  } catch (e) {
+    photonDownUntil = Date.now() + 2 * 60 * 1000;
+    throw e;
+  }
+}
+
 /* ---------- Search ---------- */
 
 function photonLabel(p) {
@@ -45,8 +59,7 @@ function photonLabel(p) {
 }
 
 async function photonSearch(http, q) {
-  const url = `${PHOTON}/api/?q=${encodeURIComponent(q)}&limit=7&lat=61.9&lon=25.7&location_bias_scale=0.3`;
-  const data = await http.json(url, { timeout: 4000, retries: 0 });
+  const data = await photon(http, `/api/?q=${encodeURIComponent(q)}&limit=7&lat=61.9&lon=25.7&location_bias_scale=0.3`, { timeout: 4000, retries: 0 });
   const out = [];
   const seen = new Set();
   for (const f of data.features || []) {
@@ -64,7 +77,11 @@ async function photonSearch(http, q) {
 async function openMeteoSearch(http, q) {
   const url = `${OM_GEO}?name=${encodeURIComponent(q)}&count=8&language=fi&format=json`;
   const data = await http.json(url, { timeout: 4000, retries: 1 });
-  return (data.results || []).map((r) => {
+  const results = (data.results || []).slice();
+  // Finnish places first, then the Nordic countries, then the rest (stable sort keeps population order).
+  const rank = (r) => (r.country_code === 'FI' ? 0 : ['SE', 'NO', 'EE', 'DK'].includes(r.country_code) ? 1 : 2);
+  results.sort((a, b) => rank(a) - rank(b));
+  return results.map((r) => {
     const detail =
       r.country_code === 'FI'
         ? [r.admin3 !== r.name ? r.admin3 : null, r.admin1].filter(Boolean).join(', ')
@@ -93,9 +110,9 @@ async function search(http, query, explicit = false) {
 
   const om = await omP;
   // Photon also finds addresses and places; give it a moment more if towns were already found.
-  const photon = await Promise.race([photonP, sleep(om.length ? 1200 : 4500).then(() => [])]);
+  const ph = await Promise.race([photonP, sleep(om.length ? 1000 : 4500).then(() => [])]);
 
-  const out = photon.slice();
+  const out = ph.slice();
   for (const r of om) if (!out.some((o) => o.name === r.name && roughlySame(o, r))) out.push(r);
   if (out.length) return out.slice(0, 8);
   if (explicit) return nominatimSearch(http, q).catch(() => []);
@@ -121,9 +138,7 @@ async function placeName(http, lat, lon) {
   if (reverseCache.has(key)) return reverseCache.get(key);
   let name = '';
   try {
-    name = photonTown(
-      await http.json(`${PHOTON}/reverse?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&limit=1`, { timeout: 3500, retries: 0 })
-    );
+    name = photonTown(await photon(http, `/reverse?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&limit=1`, { timeout: 3500, retries: 0 }));
   } catch (e) {
     try {
       name = nominatimTown(await nominatim(http, `/reverse?format=jsonv2&lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&zoom=10&accept-language=fi`));
@@ -154,8 +169,7 @@ async function placeNames(http, points, concurrency = 3) {
  * time and uses whichever answers first.
  */
 async function quickPlaceName(http, lat, lon) {
-  const photon = http
-    .json(`${PHOTON}/reverse?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&limit=1`, { timeout: 4000, retries: 0 })
+  const fromPhoton = photon(http, `/reverse?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&limit=1`, { timeout: 4000, retries: 0 })
     .then((d) => {
       const p = (d.features && d.features[0] && d.features[0].properties) || {};
       const street = [p.street, p.housenumber].filter(Boolean).join(' ');
@@ -171,7 +185,7 @@ async function quickPlaceName(http, lat, lon) {
     return name;
   });
   try {
-    return await Promise.any([photon, nomi]);
+    return await Promise.any([fromPhoton, nomi]);
   } catch (e) {
     return '';
   }
